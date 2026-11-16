@@ -72,110 +72,110 @@ namespace GV {
 	/// Diffuse domain weights
 	///////////////////////////////////////////////////////////////////
 	
-	//a base class to staticly link the underlying geometry and transition width
-	template<typename Assembly_t, int StaticID=0>
-	struct AssemblyDiffuseDomain {
-		inline static const Assembly_t* assembly{nullptr};
-		inline static typename Assembly_t::Scalar_t eps{0};
+	// //a base class to staticly link the underlying geometry and transition width
+	// template<typename Assembly_t, int StaticID=0>
+	// struct AssemblyDiffuseDomain {
+	// 	inline static const Assembly_t* assembly{nullptr};
+	// 	inline static typename Assembly_t::Scalar_t eps{0};
 
-		static void SetAssembly(const Assembly_t& a) {assembly = &a;}
-		static void SetEps(typename Assembly_t::Scalar_t e) {eps = e;}
+	// 	static void SetAssembly(const Assembly_t& a) {assembly = &a;}
+	// 	static void SetEps(typename Assembly_t::Scalar_t e) {eps = e;}
 
-		template<typename QuadRule_t>
-		static SdfValueCache<QuadRule_t> CacheSdfVals(const QuadRule_t& qr) noexcept {
-			GUTIL_ASSERT(assembly);
-			return {*assembly, qr};
-		}
+	// 	template<typename QuadRule_t>
+	// 	static SdfValueCache<QuadRule_t> CacheSdfVals(const QuadRule_t& qr) noexcept {
+	// 		GUTIL_ASSERT(assembly);
+	// 		return {*assembly, qr};
+	// 	}
 
-		template<typename QuadRule_t>
-		static SdfGradCache<QuadRule_t> CacheSdfGrad(const QuadRule_t& qr) noexcept {
-			GUTIL_ASSERT(assembly);
-			return {*assembly, qr};
-		}
+	// 	template<typename QuadRule_t>
+	// 	static SdfGradCache<QuadRule_t> CacheSdfGrad(const QuadRule_t& qr) noexcept {
+	// 		GUTIL_ASSERT(assembly);
+	// 		return {*assembly, qr};
+	// 	}
 
-		template<typename QuadRule_t>
-		static void CacheSdfValsGrad(SdfValueCache<QuadRule_t>& sdf, SdfGradCache<QuadRule_t>& grad, const QuadRule_t& qr) {
-			GUTIL_ASSERT(assembly);
-			constexpr auto N = QuadRule_t::TOTAL_QUAD_POINTS;
-			assembly->signed_distance({sdf.data(), N}, {grad.data(), 3*N}, qr.geo_x(), qr.geo_y(), qr.geo_z());
-		}
-	};
+	// 	template<typename QuadRule_t>
+	// 	static void CacheSdfValsGrad(SdfValueCache<QuadRule_t>& sdf, SdfGradCache<QuadRule_t>& grad, const QuadRule_t& qr) {
+	// 		GUTIL_ASSERT(assembly);
+	// 		constexpr auto N = QuadRule_t::TOTAL_QUAD_POINTS;
+	// 		assembly->signed_distance({sdf.data(), N}, {grad.data(), 3*N}, qr.geo_x(), qr.geo_y(), qr.geo_z());
+	// 	}
+	// };
 
 
+	///TODO: move interior/exterior to the SDFunction
+	template<typename SDFunctionType, bool Interior=true, int StaticID=0>
+	struct AssemblyPhaseFieldWeight {
+		using SDFunction_t = SDFunctionType;
+		using Scalar_t = typename SDFunctionType::Scalar_t;
 
-	template<bool Interior=true, typename Assembly_t=void, int StaticID=0>
-	struct AssemblyPhaseFieldWeight : public AssemblyDiffuseDomain<Assembly_t,StaticID> {
 		//phi or 1-phi using the assembly tanh heaviside approximation
 		static constexpr bool NEEDS_GEO_POINTS  = true;
 		static constexpr bool NEEDS_SDF_VALS    = true;
 		static constexpr bool NEEDS_SDF_GRAD    = false;
-
 		static constexpr bool INTERIOR = Interior;
-		using DiffuseDomain = AssemblyDiffuseDomain<Assembly_t,StaticID>;
-		using BASE = AssemblyDiffuseDomain<Assembly_t,StaticID>;
-		using BASE::assembly;
-		using BASE::eps;
 		
-		template<typename QuadRule_t>
-		[[nodiscard]] ScalarValueCache<QuadRule_t> build_weights(const QuadRule_t& qr) const noexcept {
-			SdfValueCache<QuadRule_t> sdf(*assembly,qr);
-			return build_weights_cached_sdf<QuadRule_t>(&sdf, nullptr, qr);
+		static const SDFunction_t* sdfunction{nullptr};
+		static constexpr void set_sdfunction(const SDFunction_t* ptr) noexcept {sdfunction=ptr;}
+
+		[[nodiscard]] static constexpr AssemblyPhaseFieldWeight<SDFunctionType,!Interior,StaticID> make_complement() noexcept {
+			AssemblyPhaseFieldWeight<SDFunctionType,!Interior,StaticID>::set_sdfunction(sdfunction);
+			return {};
 		}
 
 		template<typename QuadRule_t>
-		[[nodiscard]] ScalarValueCache<QuadRule_t> build_weights_cached_sdf(const SdfValueCache<QuadRule_t>* sdf, const SdfGradCache<QuadRule_t>*, const QuadRule_t& qr) const noexcept {
-			using Scalar_t = typename QuadRule_t::Scalar_t;
-			constexpr int N = QuadRule_t::TOTAL_QUAD_POINTS;
+		[[nodiscard]] ScalarValueCache<QuadRule_t> build_weights(const QuadRule_t& qr) const noexcept {
+			GUTIL_ASSERT(sdfunction);
+			constexpr size_t N = QuadRule_t::TOTAL_QUAD_POINTS;
+			ScalarValueCache<QuadRule_t> phi{};
+			sdfunction->template eval_heaviside<N>({phi.data(),N}, qr.geo_x(), qr.geo_y(), qr.geo_z());
 			
-			ScalarValueCache<QuadRule_t> result;
-			Assembly_t::heaviside({result.data(),N}, {sdf->data(),N}, eps);
-
-			if constexpr(!INTERIOR){
+			if constexpr (!INTERIOR) {
 				GUTIL_SIMD()
-				for (int i=0; i<N; ++i) {
-					result[i] = Scalar_t{1} - result[i];
+				for (size_t i=0; i<N; ++i) {
+					phi[i] = Scalar_t{1}-phi[i];
 				}
 			}
-			
-			return result;
+
+			return phi;
 		}
 	};
 
 
-	template<typename Assembly_t, auto F, int StaticID=0>
-	struct ModifiedFunctionKernelWeight : public AssemblyDiffuseDomain<Assembly_t,StaticID> {
+	template<typename SDFunctionType, auto F, int StaticID=0>
+	struct ModifiedFunctionKernelWeight {
+		using SDFunction_t = SDFunctionType;
+		using Scalar_t = typename SDFunctionType::Scalar_t;
+
 		static constexpr bool NEEDS_GEO_POINTS  = true;
 		static constexpr bool NEEDS_SDF_VALS    = true;
 		static constexpr bool NEEDS_SDF_GRAD    = true;
 
-		using DiffuseDomain = AssemblyDiffuseDomain<Assembly_t,StaticID>;
-		using BASE = AssemblyDiffuseDomain<Assembly_t,StaticID>;
-		using BASE::assembly;
-		using BASE::eps;
+		static const SDFunction_t* sdfunction{nullptr};
+		static constexpr void set_sdfunction(const SDFunction_t* ptr) noexcept {sdfunction=ptr;}
 
-		inline static typename Assembly_t::Scalar_t modify_range_scale;
-		static void SetModifyRangeScale(typename Assembly_t::Scalar_t s) noexcept {modify_range_scale = s;}
+		inline static Scalar_t modify_range_scale;
+		static void SetModifyRangeScale(Scalar_t s) noexcept {modify_range_scale = s;}
 
 		template<typename QuadRule_t>
 		[[nodiscard]] ScalarValueCache<QuadRule_t> build_weights(const QuadRule_t& qr) const noexcept {
-			static_assert( std::same_as<typename QuadRule_t::Scalar_t, typename Assembly_t::Scalar_t> );
+			static_assert( std::same_as<typename QuadRule_t::Scalar_t, Scalar_t> );
 			
-			constexpr int N = QuadRule_t::TOTAL_QUAD_POINTS;
+			constexpr size_t N = QuadRule_t::TOTAL_QUAD_POINTS;
 			SdfValueCache<QuadRule_t> sdf;
 			SdfGradCache<QuadRule_t> grad;
-			BASE::CacheSdfValsGrad(sdf,grad,qr);
+			sdfunction->grad_signed_distance({sdf.data(),N},{grad.data(),3*N},qr.geo_x(),qr.geo_y(),qr.geo_z());
 			return build_weights_cached_sdf<QuadRule_t>(&sdf, &grad, qr);
 		}
 
 		template<typename QuadRule_t>
 		[[nodiscard]] ScalarValueCache<QuadRule_t> build_weights_cached_sdf(const SdfValueCache<QuadRule_t>* sdf, const SdfGradCache<QuadRule_t>* grad, const QuadRule_t& qr) const noexcept {
 			using Scalar_t = typename QuadRule_t::Scalar_t;
-			constexpr int N = QuadRule_t::TOTAL_QUAD_POINTS;
-			const typename Assembly_t::Scalar_t modify_range = modify_range_scale*eps;
+			constexpr size_t N = QuadRule_t::TOTAL_QUAD_POINTS;
+			const Scalar_t modify_range = modify_range_scale*sdfunction->read_eps();
 
 			ScalarValueCache<QuadRule_t> result;
 			GUTIL_SIMD()	//for most elements, only one branch is needed
-			for (int i=0; i<N; ++i) {
+			for (size_t i=0; i<N; ++i) {
 				if (gutil::abs((*sdf)[i]) > modify_range) {
 					result[i] = F(qr.geo_x()[i], qr.geo_y()[i], qr.geo_z()[i]);
 				}

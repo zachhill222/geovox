@@ -23,18 +23,18 @@ namespace GV {
 	/// Note that the velocity dofs are periodic while the pressure
 	/// dofs are not.
 	/////////////////////////////////////////////////////////////
-	template<typename AssemblyType, int nQuadPoints=3, bool QH=true>
+	template<typename SDFunctionType, size_t nQuadPoints=3, bool QH=true>
 	struct DiffuseStokes {
 		
 
 		/////////////////////////////////////////////////////////
 		/// Aliases and constants
 		/////////////////////////////////////////////////////////
-		using Assembly_t    = AssemblyType;
-		using MeshHandler_t = DiffuseDomainMeshHandler<Assembly_t>;
-		using Scalar_t      = typename Assembly_t::Scalar_t;
-		using Point_t       = typename Assembly_t::Point_t;
-		using Box_t 		= typename Assembly_t::Box_t;
+		using SDFunction_t  = SDFunctionType;
+		using MeshHandler_t = DiffuseDomainMeshHandler<SDFunctionType>;
+		using Scalar_t      = typename MeshHandler_t::Scalar_t;
+		using Point_t       = typename MeshHandler_t::Point_t;
+		using Box_t 		= typename MeshHandler_t::Box_t;
 
 		using Mesh_t        = typename MeshHandler_t::Mesh_t;
 		using Elem_t        = typename Mesh_t::Elem_t;
@@ -44,13 +44,13 @@ namespace GV {
 		using U_DOF_t       = Keys::DOFS::VoxelQ1<0b111>;	//fully-periodic
 
 		using P_Handler_t   = std::conditional_t<QH, CharmsHandlerQH<Mesh_t, P_DOF_t>, CharmsHandlerTH<Mesh_t, P_DOF_t>>;
-		using U_Handler_t   = DofHandler<Mesh_t, U_DOF_t>;		//the pressure handler takes care of hierarchy and refinement logic
+		using U_Handler_t   = DofHandler<Mesh_t, U_DOF_t>;	//the pressure handler takes care of hierarchy and refinement logic
 
 		using P_Coefs_t     = CoefHandler<P_Handler_t, Scalar_t, 1>;
 		using U_Coefs_t     = CoefHandler<U_Handler_t, Scalar_t, 3>;
 
-		using InteriorWeight_t = AssemblyPhaseFieldWeight<true, Assembly_t>;
-		using ExteriorWeight_t = AssemblyPhaseFieldWeight<false, Assembly_t>;
+		using InteriorWeight_t = AssemblyPhaseFieldWeight<SDFunction_t, true>;
+		using ExteriorWeight_t = AssemblyPhaseFieldWeight<SDFunction_t, false>;
 
 		using EigenVec       = Eigen::Matrix<Scalar_t, Eigen::Dynamic, 1>;
 		using EigenSpMat	 = Eigen::SparseMatrix<Scalar_t, Eigen::RowMajor>;
@@ -84,7 +84,6 @@ namespace GV {
 			u_handler(m_handler.mesh),
 			p_coefs(p_handler),
 			u_coefs(u_handler) {
-				InteriorWeight_t::SetAssembly(m_handler.assembly);
 				if constexpr (P_Handler_t::HFlag & DofHierarchicalVariants::QuasiHierarchical) {
 					//if we are using quasi-hierarchical refinement, we can set an upper bound
 					//on the distance between a quadrature element and the
@@ -97,26 +96,24 @@ namespace GV {
 		/////////////////////////////////////////////////////////
 		/// Problem data
 		/////////////////////////////////////////////////////////
-		Point_t          body_acceleration{1,0,0};
-		Scalar_t         viscosity{1};
-
-		void set_assembly_from_file(const std::string& filename) {
-			m_handler.build_assembly(filename);
+		Point_t       body_acceleration{1,0,0};
+		Scalar_t      viscosity{1};
+		SDFunction_t* sdfunction;	//defines the signed distance function for the geometry
+		constexpr void set_sdfunction(const SDFunction_t* ptr) noexcept {
+			sdfunction=ptr;
+			m_handler.set_sdfunction(ptr);
+			interior_wt.set_sdfunction(ptr);
+			exterior_wt.set_sdfunction(ptr);
 		}
-
-		void add_unit_sphere() noexcept {
-			//TODO: remove if we add other particle shapes
-			m_handler.assembly.push_back(typename Assembly_t::Particle_t{Point_t::Filled(Scalar_t{0}),Scalar_t{1}});
-		}
-
+		
 		/////////////////////////////////////////////////////////
 		/// Primary data
 		/////////////////////////////////////////////////////////
-		MeshHandler_t m_handler;	//owns the mesh and diffuse_domain logic
-		P_Handler_t   p_handler;	//pressure dofs
-		U_Handler_t   u_handler;	//velocity dofs (shared for all components)
-		P_Coefs_t 	  p_coefs;		//pressure dof coefficients
-		U_Coefs_t     u_coefs;		//velocity dof coefficients (one field per component)
+		MeshHandler_t m_handler; //owns the mesh
+		P_Handler_t   p_handler; //pressure dofs
+		U_Handler_t   u_handler; //velocity dofs (shared for all components)
+		P_Coefs_t 	  p_coefs;   //pressure dof coefficients
+		U_Coefs_t     u_coefs;   //velocity dof coefficients (one field per component)
 
 
 		/////////////////////////////////////////////////////////
@@ -182,13 +179,14 @@ namespace GV {
 			m_handler.mesh.process_refine();
 		}
 
+		//TODO: move to mesh handler
 		void geometry_refine(Scalar_t g_tol) {
 			//refine pressure, update velocity
 			Scalar_t tol_dist = g_tol * m_handler.min_element_size();
 			std::vector<Elem_t> elems = m_handler.mesh.select_elements(
 				[this,tol_dist](Elem_t el) {
 					const auto pt = m_handler.mesh.geo_center(el);
-					return gutil::abs(m_handler.assembly.signed_distance(pt)) < tol_dist;
+					return gutil::abs(m_handler.sdfunction->signed_distance(pt)) < tol_dist;
 				});
 
 			p_handler.refine(std::move(elems));
@@ -198,12 +196,13 @@ namespace GV {
 			u_coefs.prolong_coefs();
 		}
 
+		//TODO: move to mesh handler
 		void refine_interior(Scalar_t cutoff = Scalar_t{0.25} ) {
 			const Scalar_t eps = read_eps();
 			std::vector<Elem_t> elems = m_handler.mesh.select_elements(
 				[this, cutoff, eps](Elem_t el) {
 					const auto pt = m_handler.mesh.geo_center(el);
-					return m_handler.assembly.heaviside(pt, eps) > cutoff;
+					return sdfunction.heaviside(pt) > cutoff;
 				});
 			p_handler.refine(elems);
 			set_velocity_dofs();
@@ -213,11 +212,11 @@ namespace GV {
 		}
 
 		void update_eps() noexcept {
-			InteriorWeight_t::SetEps(eps_scale * m_handler.min_element_size());
+			sdfunction->set_eps(eps_scale * m_handler.min_element_size());
 		}
 
 		Scalar_t read_eps() noexcept {
-			return InteriorWeight_t::eps;
+			return sdfunction->read_eps();
 		}
 
 		void pin_pressure() noexcept {
@@ -513,9 +512,8 @@ namespace GV {
 			auto pressure_lookup = GV::make_index_lookup<Scalar_t>(
 				[&](uint64_t idx) { return p_vals[idx]; }, "pressure");
 
-			const Scalar_t eps = InteriorWeight_t::eps;
 			auto heaviside_lookup = GV::make_feature_lookup<Vert_t>(
-				[&, eps](Vert_t vtx) { return m_handler.assembly.heaviside(m_handler.mesh.geo_coord(vtx), eps);}, "heaviside");
+				[&](Vert_t vtx) { return sdfunction->heaviside(m_handler.mesh.geo_coord(vtx));}, "heaviside");
 
 			m_handler.mesh.append_point_data_field_binary(filename, "solution", velocity_lookup, pressure_lookup, heaviside_lookup);
 		}

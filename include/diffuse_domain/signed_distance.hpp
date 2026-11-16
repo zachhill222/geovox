@@ -95,6 +95,10 @@ namespace GV {
 			eps = ep;
 			eps_inv = T{1}/ep;
 		}
+		constexpr T read_eps() const noexcept {
+			return eps;
+		}
+
 
 		GUTIL_DECLARE_SIMD(notinbranch uniform(this))
 		[[nodiscard]] constexpr T eval_heaviside(T sd) const noexcept {
@@ -123,7 +127,7 @@ namespace GV {
 		}
 
 		GUTIL_DECLARE_SIMD(notinbranch uniform(this) linear(h:1) linear(d:1))
-		constexpr void eval_heaviside_delta(T* GUTIL_RESTRICT h, T* GUTIL_RESTRICT d, T sd) const noexcept requires(HAS_DELTA || HAS_JOINT) {
+		constexpr void eval_heaviside_delta(T* __restrict__ h, T* __restrict__ d, T sd) const noexcept requires(HAS_DELTA || HAS_JOINT) {
 			GUTIL_ASSERT(eps>T{0});
 			if constexpr (HAS_JOINT) {
 				JointFn(h,d,sd*eps_inv);
@@ -137,7 +141,8 @@ namespace GV {
 		}
 	};
 
-	using DefaultDiffuseDomainPhi = DiffuseDomainPhi<double, diffuse::heaviside_compact_poly5<double>, diffuse::delta_compact_poly5<double>>;
+	template<gutil::IsReal T=double>
+	using DefaultDiffuseDomainPhi = DiffuseDomainPhi<T, diffuse::heaviside_compact_poly5<T>, diffuse::delta_compact_poly5<T>>;
 
 
 
@@ -145,9 +150,10 @@ namespace GV {
 	/// A class to take a signed distance function and compute the phase field function
 	/// that represents the diffuse domain. 
 	/////////////////////////////////////////////////////////////////////////////////
-	template<typename T, typename Sdf=std::nullptr_t, typename Grad=std::nullptr_t, typename JointEval=std::nullptr_t, typename Phi=DefaultDiffuseDomainPhi>
+	template<typename T, typename Sdf=std::nullptr_t, typename Grad=std::nullptr_t, typename JointEval=std::nullptr_t, typename Phi=DefaultDiffuseDomainPhi<T>>
 	struct SDFunction {
 		using Scalar_t = T;
+		using Point_t  = gutil::Point<3,T>;
 
 		static constexpr bool HAS_SDF = !std::same_as<Sdf,std::nullptr_t>;
 		static constexpr bool HAS_GRAD = !std::same_as<Grad,std::nullptr_t>;
@@ -168,6 +174,9 @@ namespace GV {
 		
 		constexpr void set_eps(T eps) noexcept {
 			phi.set_eps(eps);
+		}
+		constexpr T read_eps() const noexcept {
+			return phi.read_eps();
 		}
 		
 		constexpr void set_sdf_eval(Sdf&& s) noexcept requires(HAS_SDF) {
@@ -220,23 +229,70 @@ namespace GV {
 		}
 
 		template<size_t N>
-		constexpr void eval_heaviside_grad(std::span<T,N> h_res, std::span<T,3*N> g_res, std::span<const T,N> x, std::span<const T,N> y, std::span<const T,N> z) const noexcept requires(HAS_GRAD || HAS_JOINT) {
-			if constexpr (HAS_JOINT) {jeval(h_res,g_res,x,y,z);}
+		constexpr void eval_heaviside_grad(std::span<T,N> heavi_res, std::span<T,3*N> grad_res, std::span<const T,N> x, std::span<const T,N> y, std::span<const T,N> z) const noexcept requires(HAS_GRAD || HAS_JOINT) {
+			if constexpr (HAS_JOINT) {jeval(heavi_res,grad_res,x,y,z);}
 			else {
-				sdf(h_res,x,y,z);
-				grad(g_res,x,y,z);
+				sdf(heavi_res,x,y,z);
+				grad(grad_res,x,y,z);
 			}
 
 			GUTIL_SIMD()
 			for (size_t i=0; i<N; ++i) {
-				//Note h_res stores the sdf values
+				//Note heavi_res stores the sdf values
 				T d{0};
-				phi.eval_heaviside_delta(&h_res[i], &d, h_res[i]);
+				phi.eval_heaviside_delta(&heavi_res[i], &d, heavi_res[i]);
 				
-				g_res[i]     *= d;
-				g_res[i+N]   *= d;
-				g_res[i+2*N] *= d;
+				grad_res[i]     *= d;
+				grad_res[i+N]   *= d;
+				grad_res[i+2*N] *= d;
 			}
+		}
+
+
+		////////////////////////////////////////////////////////////////////
+		/// Pass through evaluations of the signed distance and gradient for convenience.
+		////////////////////////////////////////////////////////////////////
+		template<size_t N>
+		constexpr void signed_distance(std::span<T,N> result, std::span<const T,N> x, std::span<const T,N> y, std::span<const T,N> z) const noexcept {
+			if constexpr (HAS_SDF) {sdf(result,x,y,z);}
+			else {
+				static thread_local T scratch[3*N] {};
+				jeval(result, std::span<T,3*N>(scratch),x,y,z);
+			}
+		}
+		
+		template<size_t N>
+		constexpr void grad_signed_distance(std::span<T,3*N> result, std::span<const T,N> x, std::span<const T,N> y, std::span<const T,N> z) const noexcept requires(HAS_GRAD||HAS_JOINT) {
+			if constexpr (HAS_GRAD) {grad(result,x,y,z);}
+			else {
+				static thread_local T scratch[N] {};
+				jeval(std::span<T,N>(scratch), result, x,y,z);
+			}
+		}
+		
+		template<size_t N>
+		constexpr void signed_distance(std::span<T,N> sdf_res, std::span<T,3*N> grad_res, std::span<const T,N> x, std::span<const T,N> y, std::span<const T,N> z) const noexcept requires(HAS_GRAD||HAS_JOINT) {
+			if constexpr (HAS_JOINT) {jeval(sdf_res,grad_res,x,y,z);}
+			else { sdf(sdf_res,x,y,z); grad(grad_res,x,y,z); }
+		}
+
+
+		////////////////////////////////////////////////////////////////////
+		/// Evaluate by passing points for convenience
+		////////////////////////////////////////////////////////////////////
+		[[nodiscard]] constexpr T signed_distance(const Point_t& point) const noexcept {
+			T val;
+			signed_distance<1>({&val,1},{&point[0],1},{&point[1],1},{&point[2],1});
+			return val;
+		}
+		[[nodiscard]] constexpr T heaviside(const Point_t& point) const noexcept {
+			return phi.eval_heaviside(signed_distance(point));
+		}
+
+		[[nodiscard]] constexpr Point_t grad_signed_distance(const Point_t& point) const noexcept {
+			Point_t val{};
+			grad_signed_distance<1>({&val[0],3},{&point[0],1},{&point[1],1},{&point[2],1});
+			return val;
 		}
 	};
 
@@ -558,7 +614,7 @@ namespace GV {
 	// 		}
 	// 	}
 	// };
-}
+// }
 
 
 

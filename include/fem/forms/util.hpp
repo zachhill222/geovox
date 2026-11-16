@@ -20,15 +20,18 @@ namespace GV {
 		/// Aliases, constants, primary storage and accessor
 		///////////////////////////////////////////////////////////////
 		using Scalar_t = typename QuadRule_t::Scalar_t;
-		static constexpr int N = QuadRule_t::TOTAL_QUAD_POINTS;
+		static constexpr size_t N = QuadRule_t::TOTAL_QUAD_POINTS;
 
 		Scalar_t val[N];
 
-		[[nodiscard]] constexpr Scalar_t operator[](int n) const {
+		GUTIL_DECLARE_SIMD()
+		[[nodiscard]] constexpr Scalar_t operator[](size_t n) const {
 			GUTIL_ASSERT(n>=0 && n<N);
 			return val[n];
 		}
-		[[nodiscard]] constexpr Scalar_t& operator[](int n) {
+
+		GUTIL_DECLARE_SIMD()
+		[[nodiscard]] constexpr Scalar_t& operator[](size_t n) {
 			GUTIL_ASSERT(n>=0 && n<N);
 			return val[n];
 		}
@@ -52,7 +55,7 @@ namespace GV {
 		explicit ScalarValueCache(const Scalar_t* other_val) {
 			GUTIL_ASSERT(other_val);
 			GUTIL_SIMD()
-			for (int i=0; i<N; ++i) {val[i]=other_val[i];}
+			for (size_t i=0; i<N; ++i) {val[i]=other_val[i];}
 		}
 
 		///////////////////////////////////////////////////////////////
@@ -60,17 +63,17 @@ namespace GV {
 		///////////////////////////////////////////////////////////////
 		constexpr ScalarValueCache& operator*=(Scalar_t a) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<N; ++i) {val[i]*=a;}
+			for (size_t i=0; i<N; ++i) {val[i]*=a;}
 			return *this;
 		}
 		constexpr ScalarValueCache& operator*=(const ScalarValueCache& other) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<N; ++i) {val[i]*=other.val[i];}
+			for (size_t i=0; i<N; ++i) {val[i]*=other.val[i];}
 			return *this;
 		}
 		constexpr ScalarValueCache& operator+=(const ScalarValueCache& other) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<N; ++i) {val[i]+=other.val[i];}
+			for (size_t i=0; i<N; ++i) {val[i]+=other.val[i];}
 			return *this;
 		}
 
@@ -90,7 +93,7 @@ namespace GV {
 			GUTIL_ASSERT(coefs.size()==dof_vals.size());
 			for (size_t j=0; j<coefs.size(); ++j) {
 				GUTIL_SIMD()
-				for (int i=0; i<N; ++i) {
+				for (size_t i=0; i<N; ++i) {
 					val[i] += coefs[j]*dof_vals[j].val[i];
 				}
 			}
@@ -108,7 +111,7 @@ namespace GV {
 				dofs[j].evaluate_simd(loc, dof_vals, qx.data(), qy.data(), qz.data(), N);
 
 				GUTIL_SIMD()
-				for (int i=0; i<N; ++i) {
+				for (size_t i=0; i<N; ++i) {
 					val[i] += coefs[j]*dof_vals[i];
 				}
 			}
@@ -118,7 +121,7 @@ namespace GV {
 		template<typename WeightFunc>
 		constexpr ScalarValueCache(const ScalarValueCache& pre_eval, WeightFunc&& f, const QuadRule_t& qr) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<N; ++i) {
+			for (size_t i=0; i<N; ++i) {
 				val[i] = f(pre_eval[i]);
 			}
 		}
@@ -147,7 +150,7 @@ namespace GV {
 	///////////////////////////////////////////////////////////////
 	/// Cache vector values (e.g., gradients or matrix weights)
 	///////////////////////////////////////////////////////////////
-	template<typename QuadRule_t, int M=3>
+	template<typename QuadRule_t, size_t M=3>
 	struct VectorValueCache {
 		
 
@@ -155,17 +158,17 @@ namespace GV {
 		/// Aliases, constants, primary storage and accessor
 		///////////////////////////////////////////////////////////////
 		using Scalar_t = typename QuadRule_t::Scalar_t;
-		static constexpr int N = QuadRule_t::TOTAL_QUAD_POINTS;
+		static constexpr size_t N = QuadRule_t::TOTAL_QUAD_POINTS;
 
 		//layout as M blocks of size N (each block is one component)
 		Scalar_t val[M*N];
 
-		[[nodiscard]] Scalar_t* operator[](int i) noexcept {
+		[[nodiscard]] Scalar_t* operator[](size_t i) noexcept {
 			GUTIL_ASSERT(i<M);
 			return val+N*i;
 		}
 
-		[[nodiscard]] const Scalar_t* operator[](int i) const noexcept {
+		[[nodiscard]] const Scalar_t* operator[](size_t i) const noexcept {
 			GUTIL_ASSERT(i<M);
 			return val+N*i;
 		}
@@ -185,17 +188,17 @@ namespace GV {
 		///////////////////////////////////////////////////////////////
 		VectorValueCache& operator*=(Scalar_t a) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<M*N; ++i) {val[i]*=a;}
+			for (size_t i=0; i<M*N; ++i) {val[i]*=a;}
 			return *this;
 		}
 		VectorValueCache& operator*=(const VectorValueCache& other) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<M*N; ++i) {val[i]*=other.val[i];}
+			for (size_t i=0; i<M*N; ++i) {val[i]*=other.val[i];}
 			return *this;
 		}
 		VectorValueCache& operator+=(const VectorValueCache& other) noexcept {
 			GUTIL_SIMD()
-			for (int i=0; i<M*N; ++i) {val[i]+=other.val[i];}
+			for (size_t i=0; i<M*N; ++i) {val[i]+=other.val[i];}
 			return *this;
 		}
 
@@ -234,7 +237,7 @@ namespace GV {
 	///////////////////////////////////////////////////////////////////
 	/// Store dynamically sized vectors contiguously
 	///////////////////////////////////////////////////////////////////
-	template<typename T, int M>
+	template<typename T, size_t M>
 	struct DynamicVectorValueCache {
 		///////////////////////////////////////////////////////////////
 		/// M blocks, each of a runtime-determined (possibly different) size,
@@ -250,26 +253,26 @@ namespace GV {
 		void resize(const std::array<size_t,M>& block_sizes) noexcept {
 			sizes = block_sizes;
 			size_t total = 0;
-			for (int i=0; i<M; ++i) {offsets[i] = total; total += sizes[i];}
+			for (size_t i=0; i<M; ++i) {offsets[i] = total; total += sizes[i];}
 			val.assign(total, Scalar_t{0});
 		}
 
-		[[nodiscard]] Scalar_t* operator[](int i) noexcept {GUTIL_ASSERT(i<M); return val.data() + offsets[i];}
-		[[nodiscard]] const Scalar_t* operator[](int i) const noexcept {GUTIL_ASSERT(i<M); return val.data() + offsets[i];}
-		[[nodiscard]] size_t size(int i) const noexcept {GUTIL_ASSERT(i<M); return sizes[i];}
+		[[nodiscard]] Scalar_t* operator[](size_t i) noexcept {GUTIL_ASSERT(i<M); return val.data() + offsets[i];}
+		[[nodiscard]] const Scalar_t* operator[](size_t i) const noexcept {GUTIL_ASSERT(i<M); return val.data() + offsets[i];}
+		[[nodiscard]] size_t size(size_t i) const noexcept {GUTIL_ASSERT(i<M); return sizes[i];}
 		[[nodiscard]] size_t total_size() const noexcept {return val.size();}
 		[[nodiscard]] Scalar_t* data() noexcept {return val.data();}
-		[[nodiscard]] const Scalar_t* data(int i) const noexcept {return val.data();}
+		[[nodiscard]] const Scalar_t* data(size_t i) const noexcept {return val.data();}
 		[[nodiscard]] std::array<std::span<const Scalar_t>,M> to_spans() const noexcept {
 			std::array<std::span<const Scalar_t>,M> spans{};
-			for (int i=0; i<M; ++i) {
+			for (size_t i=0; i<M; ++i) {
 				spans[i] = std::span<const Scalar_t>{(*this)[i], size(i)};
 			}
 			return spans;
 		}
 		[[nodiscard]] std::array<std::span<Scalar_t>,M> to_spans() noexcept {
 			std::array<std::span<Scalar_t>,M> spans{};
-			for (int i=0; i<M; ++i) {
+			for (size_t i=0; i<M; ++i) {
 				spans[i] = std::span<Scalar_t>{(*this)[i], size(i)};
 			}
 			return spans;
@@ -300,12 +303,12 @@ namespace GV {
 	///////////////////////////////////////////////////////////////////
 	/// Utility operations between weights
 	///////////////////////////////////////////////////////////////////
-	template<typename QuadRule_t, int M>
+	template<typename QuadRule_t, size_t M>
 	[[nodiscard]] inline constexpr ScalarValueCache<QuadRule_t> dot(const VectorValueCache<QuadRule_t,M>& left, const VectorValueCache<QuadRule_t,M>& right) noexcept {
 		ScalarValueCache<QuadRule_t> result{};
-		for (int j=0; j<M; ++j) {
+		for (size_t j=0; j<M; ++j) {
 			GUTIL_SIMD()
-			for (int i=0; i<QuadRule_t::TOTAL_QUAD_POINTS; ++i) {
+			for (size_t i=0; i<QuadRule_t::TOTAL_QUAD_POINTS; ++i) {
 				result[i] += left[i][j]*right[i][j];
 			}
 		}
@@ -313,12 +316,12 @@ namespace GV {
 	}
 
 
-	template<typename QuadRule_t, int M>
+	template<typename QuadRule_t, size_t M>
 	[[nodiscard]] inline constexpr ScalarValueCache<QuadRule_t> component_sum(const VectorValueCache<QuadRule_t,M>& left) noexcept {
 		ScalarValueCache<QuadRule_t> result{};
-		for (int j=0; j<M; ++j) {
+		for (size_t j=0; j<M; ++j) {
 			GUTIL_SIMD()
-			for (int i=0; i<QuadRule_t::TOTAL_QUAD_POINTS; ++i) {
+			for (size_t i=0; i<QuadRule_t::TOTAL_QUAD_POINTS; ++i) {
 				result[i] += left[i][j];
 			}
 		}
@@ -493,86 +496,4 @@ namespace GV {
 			}
 		}
 	};
-
-
-	//TODO: phase out this class
-	// template<bool AsTest, typename Kernel_t, typename DofHandler_t, typename QuadRule_t>
-	// struct ElementDofCache {
-
-
-	// 	///////////////////////////////////////////////////////////////
-	// 	/// Aliases and data
-	// 	///////////////////////////////////////////////////////////////
-	// 	using DOF_t      = typename DofHandler_t::DOF_t;
-	// 	using MeshElem_t = typename DofHandler_t::Mesh_t::Elem_t;
-	// 	using Scalar_t   = typename QuadRule_t::Scalar_t;
-
-	// 	using DofValueCache_t = DofValueCache<QuadRule_t>;
-	// 	using DofGradCache_t  = DofGradCache<QuadRule_t>;
-
-	// 	static constexpr bool NEEDS_DOF_VALS = AsTest ? Kernel_t::TEST_DOF_VALS : Kernel_t::TRIAL_DOF_VALS;
-	// 	static constexpr bool NEEDS_DOF_GRAD = AsTest ? Kernel_t::TEST_DOF_GRAD : Kernel_t::TRIAL_DOF_GRAD;
-
-	// 	std::vector<DOF_t>  dofs;		//active dofs on the current element
-	// 	std::vector<size_t> global_idx;	//global numbers of the dofs
-		
-	// 	std::vector<DofValueCache_t> vals;
-	// 	std::vector<DofGradCache_t>  grad;
-
-	// 	const DofHandler_t& handler;
-	// 	const QuadRule_t& 	qr;
-
-
-	// 	///////////////////////////////////////////////////////////////
-	// 	/// Constructor to link handler and quadrature rule
-	// 	///////////////////////////////////////////////////////////////
-	// 	ElementDofCache(const DofHandler_t& h, const QuadRule_t& q) : handler(h), qr(q) {}
-	// 	[[nodiscard]] size_t size() const noexcept {return dofs.size();}
-
-	// 	///////////////////////////////////////////////////////////////
-	// 	/// Primary method for caching values. The quadrature rule must already
-	// 	/// be updated.
-	// 	///////////////////////////////////////////////////////////////
-	// 	template<typename Predicate = std::nullptr_t>
-	// 	void gather(Predicate&& pred = nullptr) noexcept {
-	// 		dofs = handler.get_active_dofs(qr.q_el, std::forward<Predicate>(pred));
-	// 		const size_t n = dofs.size();
-
-	// 		global_idx.resize(n);
-	// 		if constexpr (NEEDS_DOF_VALS) {vals.clear(); vals.reserve(n);}
-	// 		if constexpr (NEEDS_DOF_GRAD) {grad.clear(); grad.reserve(n);}
-
-	// 		for (size_t j=0; j<n; ++j) {
-	// 			global_idx[j] = handler.global_number(dofs[j]);
-	// 			GUTIL_ASSERT(global_idx[j] < handler.n_dofs());
-	// 			if constexpr (NEEDS_DOF_VALS) {vals.emplace_back(dofs[j], qr);}
-	// 			if constexpr (NEEDS_DOF_GRAD) {grad.emplace_back(dofs[j], qr);}
-	// 		}
-	// 	}
-
-
-	// 	///////////////////////////////////////////////////////////////
-	// 	/// A few query methods to help with computing weights
-	// 	///////////////////////////////////////////////////////////////
-	// 	[[nodiscard]] ScalarValueCache<QuadRule_t> reconstruct_field(std::span<const Scalar_t> global_coefs) noexcept {
-	// 		GUTIL_ASSERT(!vals.empty() && "the dof values were not cached");
-	// 		GUTIL_ASSERT(handler.n_dofs() == global_coefs.size());
-	// 		GUTIL_ASSERT(vals.size() == dofs.size());
-
-	// 		//gather local coefficients
-	// 		ScalarValueCache<QuadRule_t> result{};
-	// 		for (size_t j=0; j<dofs.size(); ++j) {
-	// 			result += global_coefs[global_idx[j]] * vals[j];
-	// 		}
-
-	// 		//evaluate and return
-	// 		return result;
-	// 	}
-	// };
-
-	// template<typename Kernel_t, typename DofHandler_t, typename QuadRule_t>
-	// using ElementTestCache = ElementDofCache<true,Kernel_t,DofHandler_t,QuadRule_t>;
-
-	// template<typename Kernel_t, typename DofHandler_t, typename QuadRule_t>
-	// using ElementTrialCache = ElementDofCache<false,Kernel_t,DofHandler_t,QuadRule_t>;
 }

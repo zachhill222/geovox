@@ -18,7 +18,7 @@ namespace GV {
 	/// N is the number of quadrature points per-axis
 	/// T is the arithmetic type (e.g., float or double)
 	//////////////////////////////////////////////////////////////////////
-	template<int N, typename T>
+	template<size_t N, typename T>
 	struct MeshQuadratureRule {
 		
 
@@ -60,8 +60,8 @@ namespace GV {
 		//////////////////////////////////////////////////////////////////
 		/// Quadrature rule data
 		//////////////////////////////////////////////////////////////////
-		static constexpr int TOTAL_QUAD_POINTS = N*N*N;
-		static constexpr int index(int i, int j, int k) noexcept { return i + N*(j + N*k); };
+		static constexpr size_t TOTAL_QUAD_POINTS = N*N*N;
+		static constexpr size_t index(size_t i, size_t j, size_t k) noexcept { return i + N*(j + N*k); };
 
 		//see util/quadrature_rules.hpp
 		static constexpr std::array<T,N> axis_quad_points  = GV::gauss_legendre_x<N,T>();
