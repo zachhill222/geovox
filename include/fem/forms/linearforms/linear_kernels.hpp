@@ -70,14 +70,14 @@ namespace GV {
 
 			//types and compile constants
 			using Scalar_t = typename QuadRule::Scalar_t;
-			static constexpr int N = QuadRule::TOTAL_QUAD_POINTS;
+			static constexpr size_t N = QuadRule::TOTAL_QUAD_POINTS;
 			static constexpr auto qw = QuadRule::quad_w();
 
 			const auto& v_vals = *(vals[0]); //convert pointer to reference
 
 			Scalar_t val{0};
 			GUTIL_SIMD(reduction(+:val))
-			for (int i=0; i<N; ++i) {
+			for (size_t i=0; i<N; ++i) {
 				if constexpr (BASE::NEEDS_WEIGHT) {
 					val += v_vals[i] * (*wt_ptr)[i] * qw[i];
 				}
@@ -99,7 +99,7 @@ namespace GV {
 	///////////////////////////////////////////////////////////////////
 	/// Not a linear form, but can be evaluated as such.
 	///
-	/// Compute the value E_L1(v) = int_D( |v-f| * wt) given a function f
+	/// Compute the value E_L2(v) = int_D( |v-f|^2 * wt) given a function f
 	/////////////////////////////////////////////////////////////////// 
 	template<auto f, IsKernelWeight Weight=void>
 	struct L2ExactErrorKernel : public KLinearKernel<1,Weight,0,L2ExactErrorKernel<f,Weight>> {
@@ -133,7 +133,7 @@ namespace GV {
 
 			//types and compile constants
 			using Scalar_t = typename QuadRule::Scalar_t;
-			static constexpr int N = QuadRule::TOTAL_QUAD_POINTS;
+			static constexpr size_t N = QuadRule::TOTAL_QUAD_POINTS;
 			static constexpr auto qw = QuadRule::quad_w();
 
 			const auto& v_vals = *(vals[0]); //convert pointer to reference
@@ -143,7 +143,7 @@ namespace GV {
 
 			Scalar_t val{0};
 			GUTIL_SIMD(reduction(+:val))
-			for (int i=0; i<N; ++i) {
+			for (size_t i=0; i<N; ++i) {
 				Scalar_t delta = v_vals[i] - f(x[i], y[i], z[i]);
 				if constexpr (BASE::NEEDS_WEIGHT) {
 					val += delta*delta * (*wt_ptr)[i] * qw[i];
@@ -158,5 +158,72 @@ namespace GV {
 	static_assert(IsLinearKernel<L2ExactErrorKernel<[](float,float,float){return 0.f;}, void>>);
 
 
+	
 
+
+	///////////////////////////////////////////////////////////////////
+	/// Not a linear form, but can be evaluated as such.
+	///
+	/// Compute the value E_h1(v) = int_D( |grad(v)-grad(f)|^2 * wt) given a function f
+	/////////////////////////////////////////////////////////////////// 
+	template<auto fx, auto fy, auto fz, IsKernelWeight Weight=void>
+	struct H1ExactErrorKernel : public KLinearKernel<1,Weight,0,H1ExactErrorKernel<fx,fy,fz,Weight>> {
+		using BASE = KLinearKernel<1,Weight,0,H1ExactErrorKernel<fx,fy,fz,Weight>>;
+		template<typename QR>
+		using ValueArgType = BASE::template ValueArgType<QR>;
+		template<typename QR>
+		using GradArgType = BASE::template GradArgType<QR>;
+		template<typename QR>
+		using WeightArgType = BASE::template WeightArgType<QR>;
+		template<typename QR>
+		using ValueArg = typename BASE::template ValueArg<QR>;
+		template<typename QR>
+		using GradArg = typename BASE::template GradArg<QR>;
+		template<typename QR>
+		using WeightArg = typename BASE::template WeightArg<QR>;
+		using WeightType = Weight;
+		
+		using BASE::BASE;
+
+		static constexpr std::array<bool,1> NEED_VALS{false};
+		static constexpr std::array<bool,1> NEED_GRAD{true};
+		static constexpr bool IMPL_NEEDS_GEO_POINTS = true;
+		
+		template<typename QuadRule>
+		[[nodiscard]] static typename QuadRule::Scalar_t CachedEvalImpl(ValueArg<QuadRule>,	
+				GradArg<QuadRule> grad, WeightArg<QuadRule> wt_ptr, const QuadRule& qr) noexcept {
+			//sanity check
+			GUTIL_ASSERT(BASE::IsGradArgValid(grad));
+			if constexpr (BASE::NEEDS_WEIGHT) {GUTIL_ASSERT(wt_ptr);}
+
+			//types and compile constants
+			using Scalar_t = typename QuadRule::Scalar_t;
+			static constexpr size_t N = QuadRule::TOTAL_QUAD_POINTS;
+			static constexpr auto qw = QuadRule::quad_w();
+
+			//NOTE: to use this, the gradient values must be pre-computed and summed over all dofs on the current element
+			//thus, the inverse jacobian must have already been applied and we have the final gradient field on the current element
+			const auto& v_grad = *(grad[0]); //convert pointer to reference
+			const auto x = qr.geo_x();
+			const auto y = qr.geo_y();
+			const auto z = qr.geo_z();
+
+			Scalar_t val{0};
+			GUTIL_SIMD(reduction(+:val))
+			for (size_t i=0; i<N; ++i) {
+				Scalar_t delta_x = v_grad[0][i] - fx(x[i], y[i], z[i]);
+				Scalar_t delta_y = v_grad[1][i] - fy(x[i], y[i], z[i]);
+				Scalar_t delta_z = v_grad[2][i] - fz(x[i], y[i], z[i]);
+
+				if constexpr (BASE::NEEDS_WEIGHT) {
+					val += (delta_x*delta_x + delta_y*delta_y + delta_z*delta_z) * (*wt_ptr)[i] * qw[i];
+				}
+				else {
+					val += (delta_x*delta_x + delta_y*delta_y + delta_z*delta_z) * qw[i];
+				}
+			}
+			return val * qr.jac_det();
+		}
+	};
+	static_assert(IsLinearKernel<H1ExactErrorKernel<[](float,float,float){return 0.f;},[](float,float,float){return 0.f;},[](float,float,float){return 0.f;}, void>>);
 }

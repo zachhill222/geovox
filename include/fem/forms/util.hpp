@@ -39,6 +39,7 @@ namespace GV {
 		static constexpr size_t size() noexcept {return static_cast<size_t>(N);}
 		constexpr Scalar_t* data() noexcept {return val;}
 		constexpr const Scalar_t* data() const noexcept {return val;}
+		constexpr void fill(Scalar_t v) noexcept { std::fill(val, val+N, v); }
 
 		constexpr ScalarValueCache() : val{} {}
 		constexpr ScalarValueCache(const ScalarValueCache&) noexcept = default;
@@ -176,6 +177,7 @@ namespace GV {
 		static constexpr size_t size() noexcept {return static_cast<size_t>(N);}
 		constexpr Scalar_t* data() noexcept {return val;}
 		constexpr const Scalar_t* data() const noexcept {return val;}
+		constexpr void fill(Scalar_t v) noexcept { std::fill(val, val+M*N, v); }
 
 		constexpr VectorValueCache() : val{} {}
 		constexpr VectorValueCache(const VectorValueCache&) noexcept = default;
@@ -358,7 +360,10 @@ namespace GV {
 		using BASE = VectorValueCache<QuadRule_t,3>;
 		using BASE::N;
 		using BASE::val;
-		const uint8_t depth;
+		uint8_t depth;
+
+		/// Initialize by setting the depth only and manually populate the values
+		DofGradCache(uint8_t d=0) : BASE(), depth{d} {}
 
 		template<typename DOF_t>
 		DofGradCache(DOF_t dof, const QuadRule_t& qr) : depth(dof.depth_u8()) {
@@ -492,7 +497,28 @@ namespace GV {
 			//NOTE: simd is already used in the ScalarValueCache multiplication and addition
 			//NOTE: result must already be set to 0
 			for (size_t j=0; j<dofs.size(); ++j) {
+				GUTIL_ASSERT(vals[j].depth == dofs[j].depth_u8());
 				result += local_coefs[j] * vals[j];
+			}
+		}
+
+
+		void reconstruct_grad_field(DofGradCache<QuadRule_t>& result, std::span<const Scalar_t> local_coefs, const QuadRule_t& qr) const noexcept {
+			GUTIL_ASSERT(!grad.empty() && "the dof values were not cached");
+			GUTIL_ASSERT(grad.size() == local_coefs.size());
+			GUTIL_ASSERT(grad.size() == dofs.size());
+
+			//NOTE: result must already be set to 0
+			for (size_t j=0; j<dofs.size(); ++j) {
+				GUTIL_ASSERT(grad[j].depth == dofs[j].depth_u8());
+
+				const auto& jac_inv = qr.jac_inv(grad[j].depth);
+				GUTIL_SIMD()
+				for (size_t i=0; i<QuadRule_t::TOTAL_QUAD_POINTS; ++i) {
+					result[0][i] += local_coefs[j]*grad[j][0][i]*jac_inv[0];
+					result[1][i] += local_coefs[j]*grad[j][1][i]*jac_inv[1];
+					result[2][i] += local_coefs[j]*grad[j][2][i]*jac_inv[2];
+				}
 			}
 		}
 	};

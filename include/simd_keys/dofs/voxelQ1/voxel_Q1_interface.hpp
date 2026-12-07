@@ -228,7 +228,7 @@ namespace DOFS {
 		template<typename PointContainer>
 		[[nodiscard]] constexpr PointContainer gradient(uint8_t local, const PointContainer& pt) noexcept {
 			PointContainer val;
-			evaluate_simd(local, &val[0], &val[1], &val[2], &pt[0], &pt[1], &pt[2], 1);
+			gradient_simd(local, &val[0], &val[1], &val[2], &pt[0], &pt[1], &pt[2], 1);
 			return val;
 		}
 

@@ -949,6 +949,10 @@ namespace GV {
 			return sorter.end(static_cast<int>(dd));
 		}
 		
+		Elem_t element(size_t idx) const noexcept {
+			GUTIL_ASSERT(idx<active_elements.size());
+			return active_elements[idx];
+		}
 
 		/////////////////////////////////////////////////////////////////////////////////////////////////
 		/// Iterators for vertex access
@@ -981,6 +985,11 @@ namespace GV {
 		auto vertex_end(uint64_t dd)    {
 			GUTIL_ASSERT(dd<=max_depth && is_vertices_collected());
 			return vertex_sorter.end(static_cast<int>(dd));
+		}
+
+		Vert_t vertex(size_t idx) const noexcept {
+			GUTIL_ASSERT(idx<tracked_vertices.size() && is_vertices_collected());
+			return tracked_vertices[idx];
 		}
 	};//UnstructuredVoxelMesh
 

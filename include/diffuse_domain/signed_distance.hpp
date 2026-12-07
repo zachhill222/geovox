@@ -282,7 +282,7 @@ namespace GV {
 		////////////////////////////////////////////////////////////////////
 		[[nodiscard]] constexpr T signed_distance(const Point_t& point) const noexcept {
 			T val;
-			signed_distance<1>({&val,1},{&point[0],1},{&point[1],1},{&point[2],1});
+			signed_distance<1>(std::span<T,1>(&val,1),std::span<const T,1>(point.data,1),std::span<const T,1>(point.data+1,1),std::span<const T,1>(point.data+2,1));
 			return val;
 		}
 		[[nodiscard]] constexpr T heaviside(const Point_t& point) const noexcept {

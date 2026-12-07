@@ -747,27 +747,48 @@ namespace GV {
 				return result;
 			}();
 
-			// static thread_local std::array<VectorValueCache<QuadRule_t>,K> grad_vals{};
-			static thread_local GradArg grads{}; //point to grad_vals when gradient support is needed
-			grads.fill(nullptr);
+			static thread_local std::array<DofGradCache<QuadRule_t>,K> grad_vals{};
+			static thread_local GradArg grads = [&](){
+				GradArg result{};
+				[&]<size_t... Ks>(std::index_sequence<Ks...>) {
+					((result[Ks] = &grad_vals[Ks]), ...);
+				}(std::make_index_sequence<K>{});
+				return result;
+			}();
 
 			//reconstruct the fields
 			[&]<size_t... Ks>(std::index_sequence<Ks...>) {
 				((void)([&]{
 					if constexpr (Kernel_t::NEED_VALS[Ks]) {
 						//re-set the field data
-						auto& field_cache = field_vals[Ks];
-						field_cache.depth = qr.q_el.depth();
-						std::fill(field_cache.data(), field_cache.data()+field_cache.size(), Scalar_t{0});
+						auto& cache = field_vals[Ks];
+						cache.depth = qr.q_el.depth();
+						cache.fill(Scalar_t{0});
+						// std::fill(cache.data(), cache.data()+cache.size(), Scalar_t{0});
 
 						//compute the field data
 						auto& handler_cache = std::get<GetHandlerIndex(Ks)>(dof_caches);
-						handler_cache.reconstruct_field(field_cache, local_x[Ks]);
+						handler_cache.reconstruct_field(cache, local_x[Ks]);
 
 						//link the field data to the args
-						vals[Ks] = &field_cache;
+						// vals[Ks] = &cache;
 					}
-					//TODO: fill grads if needed
+					
+					if constexpr (Kernel_t::NEED_GRAD[Ks]) {
+						//re-set the gradient data
+						auto& cache = grad_vals[Ks];
+						cache.depth = qr.q_el.depth();
+						cache.fill(Scalar_t{0});
+						// std::fill(cache.data(), cache.data()+cache.size(), Scalar_t{0});
+
+						//compute the new gradient data
+						auto& handler_cache = std::get<GetHandlerIndex(Ks)>(dof_caches);
+						handler_cache.reconstruct_grad_field(cache, local_x[Ks], qr);
+
+						//link
+						// grads[Ks] = &cache;
+					}
+
 				}()), ...);
 			}(std::make_index_sequence<K>{});
 

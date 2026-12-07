@@ -89,6 +89,9 @@ namespace GV {
 		[[nodiscard]] constexpr auto  jac_det()  const noexcept {return jacobian_det[q_el.depth()];}
 		[[nodiscard]] constexpr auto& jac_diag() const noexcept {return jacobian_diag[q_el.depth()];}
 		[[nodiscard]] constexpr auto& jac_inv()  const noexcept {return jacobian_diag_inv[q_el.depth()];}
+		[[nodiscard]] constexpr auto  jac_det(uint8_t dd)  const noexcept {return jacobian_det[static_cast<size_t>(dd)];}
+		[[nodiscard]] constexpr auto& jac_diag(uint8_t dd) const noexcept {return jacobian_diag[static_cast<size_t>(dd)];}
+		[[nodiscard]] constexpr auto& jac_inv(uint8_t dd)  const noexcept {return jacobian_diag_inv[static_cast<size_t>(dd)];}
 
 		std::span<const T,TOTAL_QUAD_POINTS> quad_x(uint8_t depth) const noexcept {
 			return std::span<const T,TOTAL_QUAD_POINTS>{&proj_quad_pts[depth][0], TOTAL_QUAD_POINTS};
@@ -190,13 +193,13 @@ namespace GV {
 		void build_geometric_coords() {
 			geometric_coords.assign(3*TOTAL_QUAD_POINTS, T{0});
 			auto center    = mesh.geo_center(q_el);
-			auto off_scale = gutil::ldexp(T{1}, -(int) q_el.depth()) * mesh.diag;
 			const uint8_t dd = q_el.depth_u8();
+			const auto& off_scale = jac_diag(dd);
 
 			GUTIL_SIMD(collapse(2))
-			for (int i=0; i<3; ++i) {
-				for (int j=0; j<TOTAL_QUAD_POINTS; ++j) {
-					const int idx = i*TOTAL_QUAD_POINTS + j;
+			for (size_t i=0; i<3; ++i) {
+				for (size_t j=0; j<TOTAL_QUAD_POINTS; ++j) {
+					const size_t idx = i*TOTAL_QUAD_POINTS + j;
 					geometric_coords[idx] = 
 						center[i] + off_scale[i]*proj_quad_pts[dd][idx];
 				}
