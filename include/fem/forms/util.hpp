@@ -434,15 +434,21 @@ namespace GV {
 
 		template<size_t SlotIndex, typename DofHandler_t> requires (std::same_as<DOF_t, typename DofHandler_t::DOF_t>)
 		static void Update(ElementDofCache* existing, const DofHandler_t& handler, const QuadRule_t& qr) noexcept {
-			existing->dofs = handler.get_active_dofs(qr.q_el);
+			GUTIL_PROFILE_FUNCTION();
+			// existing->dofs = handler.get_active_dofs(qr.q_el);
+			existing->dofs.clear();
+			handler.get_active_dofs(existing->dofs, qr.q_el);
+
 			const size_t n = existing->dofs.size();
 			existing->global_idx.resize(n);
+			handler.get_dof_number_local_sort(existing->dofs, existing->global_idx);
+
 			static constexpr bool NEEDS_VALS = Kernel_t::NEED_VALS[SlotIndex];
 			static constexpr bool NEEDS_GRAD = Kernel_t::NEED_GRAD[SlotIndex];
 			if constexpr (NEEDS_VALS) {existing->vals.clear(); existing->vals.reserve(n);}
 			if constexpr (NEEDS_GRAD) {existing->grad.clear(); existing->grad.reserve(n);}
 			for (size_t j=0; j<n; ++j) {
-				existing->global_idx[j] = handler.global_number(existing->dofs[j]);
+				// existing->global_idx[j] = handler.global_number(existing->dofs[j]);
 				if constexpr (NEEDS_VALS) {existing->vals.emplace_back(existing->dofs[j], qr);}
 				if constexpr (NEEDS_GRAD) {existing->grad.emplace_back(existing->dofs[j], qr);}
 			}
@@ -456,6 +462,7 @@ namespace GV {
 		// how to look up which dofs are active on an element is more tricky.
 		template<size_t SlotIndex, typename DofStorage_t> requires (std::same_as<DOF_t, typename DofStorage_t::value_type>)
 		static void Update(ElementDofCache* existing, const DofStorage_t& storage, const QuadRule_t& qr) noexcept {
+			GUTIL_PROFILE_FUNCTION();
 			const size_t n = existing->dofs.size();
 			existing->global_idx.resize(n);
 			static constexpr bool NEEDS_VALS = Kernel_t::NEED_VALS[SlotIndex];
@@ -470,6 +477,7 @@ namespace GV {
 		}
 
 		[[nodiscard]] ScalarValueCache<QuadRule_t> reconstruct_field(std::span<const Scalar_t> local_coefs) const noexcept {
+			GUTIL_PROFILE_FUNCTION();
 			GUTIL_ASSERT(!vals.empty() && "the dof values were not cached");
 			GUTIL_ASSERT(vals.size() == local_coefs.size());
 			GUTIL_ASSERT(vals.size() == dofs.size());
@@ -487,6 +495,7 @@ namespace GV {
 		}
 
 		void reconstruct_field(DofValueCache<QuadRule_t>& result, std::span<const Scalar_t> local_coefs) const noexcept {
+			GUTIL_PROFILE_FUNCTION();
 			GUTIL_ASSERT(!vals.empty() && "the dof values were not cached");
 			GUTIL_ASSERT(vals.size() == local_coefs.size());
 			GUTIL_ASSERT(vals.size() == dofs.size());
@@ -504,6 +513,7 @@ namespace GV {
 
 
 		void reconstruct_grad_field(DofGradCache<QuadRule_t>& result, std::span<const Scalar_t> local_coefs, const QuadRule_t& qr) const noexcept {
+			GUTIL_PROFILE_FUNCTION();
 			GUTIL_ASSERT(!grad.empty() && "the dof values were not cached");
 			GUTIL_ASSERT(grad.size() == local_coefs.size());
 			GUTIL_ASSERT(grad.size() == dofs.size());

@@ -687,8 +687,9 @@ namespace GV {
 			//this is the same as getting "basis_s U basis_a" in a hierarchical method
 			
 			DofElem_t el = static_cast<DofElem_t>(el_);
-			std::vector<DOF_t> result;
-			result.reserve(DOF_t::N_DOF_PER_ELEM);
+			static thread_local std::vector<DOF_t> result;
+			result.clear();
+			// result.reserve(DOF_t::N_DOF_PER_ELEM);
 
 			for (int i=0; i<=max_depth_distance && el.exists(); ++i) {
 				for (DofFeature_t feat : features(el)) {
@@ -703,6 +704,37 @@ namespace GV {
 				el = el.parent();
 			}
 			return result;
+		}
+
+		template<typename Elem_t, typename Predicate = std::nullptr_t>
+			requires(std::same_as<Elem_t,DofElem_t> || std::same_as<Elem_t,MeshElem_t> ) 
+					&& (std::same_as<Predicate,std::nullptr_t> || std::is_invocable_r_v<bool, Predicate, DOF_t>)
+		void get_active_dofs(std::vector<DOF_t>& result, Elem_t el_, Predicate&& pred = nullptr) const noexcept {
+			GUTIL_PROFILE_FUNCTION();
+			GV_ASSERT_ACTIVE_KEYS_STABLE_STATE
+			GV_ASSERT_KEY_MASK_STABLE_STATE
+
+			//assume that dofs only exist at the features of active elements or the feature of a parent of an active element
+			//additionally, if a feature at depth d is active, then its parent feature at depth d-1 cannot be active
+			//this is the same as getting "basis_s U basis_a" in a hierarchical method
+			
+			DofElem_t el = static_cast<DofElem_t>(el_);
+			// static thread_local std::vector<DOF_t> result;
+			// result.clear();
+			// result.reserve(DOF_t::N_DOF_PER_ELEM);
+
+			for (int i=0; i<=max_depth_distance && el.exists(); ++i) {
+				for (DofFeature_t feat : features(el)) {
+					const DOF_t dof{feat};
+					if constexpr (std::same_as<Predicate,std::nullptr_t>) {
+						if (dof.exists() && is_active_stable(dof)) {result.push_back(dof); }
+					}
+					else {
+						if (dof.exists() && pred(dof) && is_active_stable(dof)) {result.push_back(dof); }
+					}
+				}
+				el = el.parent();
+			}
 		}
 
 

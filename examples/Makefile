@@ -14,7 +14,10 @@ CXX     = g++ -std=c++23 -Wall -march=native -mtune=native
 #explicit defines
 DEFINES = 
 ifdef PROFILE
-	DEFINES += -DPROFILE=$(PROFILE)
+	DEFINES += -DGUTIL_PROFILE
+endif
+ifdef CHARMS_TH
+	DEFINES += -DCHARMS_TH
 endif
 ifdef GUTIL_ORTHTREE_MAX_DEPTH
 	DEFINES += -DGUTIL_ORTHTREE_MAX_DEPTH=$(GUTIL_ORTHTREE_MAX_DEPTH)

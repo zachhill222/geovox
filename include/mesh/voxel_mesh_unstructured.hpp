@@ -296,6 +296,23 @@ namespace GV {
 			GUTIL_ASSERT(is_current() && is_depth_field_correct());
 		}
 
+		[[nodiscard]] int min_el_depth() const noexcept {
+			uint8_t dd;
+			for (dd=0; dd<=max_depth; ++dd) {
+				if (get_depth(dd).size()>0) {break;}
+			}
+			return (int) dd;
+		}
+
+		[[nodiscard]] int max_el_depth() const noexcept {
+			uint8_t dd;
+			for (dd=0; dd<=max_depth; ++dd) {
+				if (get_depth(max_depth-dd).size()>0) {break;}
+			}
+			return (int) max_depth-dd;
+		}
+
+
 		[[nodiscard]] std::span<const Elem_t> get_depth(uint8_t depth) const noexcept {
 			GUTIL_ASSERT(is_depth_sorted());
 			GUTIL_ASSERT(depth<=max_depth);

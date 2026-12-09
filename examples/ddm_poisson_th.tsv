@@ -1,0 +1,7 @@
+DATA	study.test_name	study.problem	study.handler	study.refine_method	study.phi_func	study.period	study.nq	study.eps_ratio	study.initial_depth	study.sphere_r	study.box_l	study.git_hash	mesh.min_el_depth	mesh.max_el_depth	mesh.n_elements	mesh.h_min	mesh.eps	mesh.max_depth	dof.n_dofs	dof.nnz	solver.type	solver.iters	solver.est_err	solver.converged	err.l2	err.h1
+DATA	ddm_poisson_th	poisson	CharmsTH	uniform	poly5	7	4	0.5	1	1	1.25	unknown	1	1	8	1.25	0.625	6	8	64	cg	4	1.03669560003e-16	1	0.474252581518	0.384951808345
+DATA	ddm_poisson_th	poisson	CharmsTH	uniform	poly5	7	4	0.5	1	1	1.25	unknown	2	2	64	0.625	0.3125	6	64	2264	cg	17	7.11435575562e-17	1	0.118602759706	0.225124915509
+DATA	ddm_poisson_th	poisson	CharmsTH	uniform	poly5	7	4	0.5	1	1	1.25	unknown	3	3	512	0.3125	0.15625	6	512	30840	cg	71	1.79875693258e-16	1	0.0251497211518	0.177227054068
+DATA	ddm_poisson_th	poisson	CharmsTH	uniform	poly5	7	4	0.5	1	1	1.25	unknown	4	4	4096	0.15625	0.078125	6	4096	327096	cg	348	1.70298588861e-16	1	0.00720326847216	0.154798031057
+DATA	ddm_poisson_th	poisson	CharmsTH	uniform	poly5	7	4	0.5	1	1	1.25	unknown	5	5	32768	0.078125	0.0390625	6	32768	3165752	cg	1468	2.0608003249e-16	1	0.00929470807069	0.134566620083
+DATA	ddm_poisson_th	poisson	CharmsTH	uniform	poly5	7	4	0.5	1	1	1.25	unknown	6	6	262144	0.0390625	0.01953125	6	262144	29349688	cg	6675	2.15736745602e-16	1	0.0072436015444	0.111752633504

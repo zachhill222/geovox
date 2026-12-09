@@ -444,7 +444,7 @@ namespace GV {
 			std::vector<std::vector<Scalar_t>> t_thread_resource;
 			std::vector<DynamicVectorValueCache<Scalar_t,K-2>> t_local_extra;
 			std::vector<std::vector<Triplet_t>> t_coo;
-
+			
 			const auto local_pred = [l_pred = std::forward<LocalIndexPredicate>(l_pred)](size_t row, size_t col) {
 				if constexpr (!std::same_as<LocalIndexPredicate,std::nullptr_t>) {return l_pred(row,col);}
 				else {return true;}
