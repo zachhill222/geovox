@@ -1,0 +1,8 @@
+study.test_name	study.problem	study.handler	study.refine_method	study.phi_func	study.period	study.nq	study.eps_ratio	study.initial_depth	study.sphere_r	study.box_l	study.git_hash	mesh.max_depth	mesh.min_el_depth	mesh.max_el_depth	mesh.n_elements	mesh.h_min	mesh.eps	dof.n_dofs	dof.nnz	dof.sparsity_percent	solver.type	solver.iters	solver.est_err	solver.converged	err.l2	err.h1
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	1	1	8	1.25	1.875	8	64	100	cg	3	1.06245296108e-16	1	6.3339075526	0.0635648434772
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	2	2	64	0.625	0.9375	64	1728	42.1875	cg	9	5.38367729991e-18	1	1.1861600244	0.21157083347
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	3	3	512	0.3125	0.46875	512	13824	5.2734375	cg	34	1.12927817625e-16	1	0.292734629137	0.109334245229
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	4	4	4096	0.15625	0.234375	4096	110592	0.6591796875	cg	66	1.65295891764e-16	1	0.0827039149133	0.0529530037416
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	5	5	32768	0.078125	0.1171875	32768	884736	0.0823974609375	cg	88	1.82072160168e-16	1	0.0176430883121	0.0494470221438
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	6	6	262144	0.0390625	0.05859375	262144	7077888	0.0102996826172	cg	139	1.8982470689e-16	1	0.000834673600582	0.0655418262207
+004_EPS1.5_ID1_NR6	poisson	CharmsQH	uniform	poly5	7	2	1.5	1	1	1.25	unknown	7	7	7	2097152	0.01953125	0.029296875	2097152	56623104	0.00128746032715	cg	281	2.15835495039e-16	1	0.00360944719006	0.069062584074

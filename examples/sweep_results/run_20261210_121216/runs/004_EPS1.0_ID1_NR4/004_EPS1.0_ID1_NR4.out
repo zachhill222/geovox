@@ -1,0 +1,56 @@
+[t=0.0000s | thread=140068646750784, omp_thread=0] [poisson.cpp : 141]	START Diffuse Domain Laplace: uniform_refine
+[t=0.0282s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	START level: 0/4
+study.test_name	study.problem	study.handler	study.refine_method	study.phi_func	study.period	study.nq	study.eps_ratio	study.initial_depth	study.sphere_r	study.box_l	study.git_hash	mesh.max_depth	mesh.min_el_depth	mesh.max_el_depth	mesh.n_elements	mesh.h_min	mesh.eps	dof.n_dofs	dof.nnz	dof.sparsity_percent	solver.type	solver.iters	solver.est_err	solver.converged	err.l2	err.h1
+004_EPS1.0_ID1_NR4	poisson	CharmsQH	uniform	poly5	7	2	1	1	1	1.25	unknown	5	1	1	8	1.25	1.25	8	64	100	cg	3	6.81419492594e-17	1	1.71831466214	0.122694658924
+[t=0.0460s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	END   level: 0/4 : 0.017807s
+[t=0.0685s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	START level: 1/4
+004_EPS1.0_ID1_NR4	poisson	CharmsQH	uniform	poly5	7	2	1	1	1	1.25	unknown	5	2	2	64	0.625	0.625	64	1728	42.1875	cg	10	1.20830290457e-18	1	0.48514396503	0.202149668437
+[t=0.0724s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	END   level: 1/4 : 0.003989s
+[t=0.0744s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	START level: 2/4
+004_EPS1.0_ID1_NR4	poisson	CharmsQH	uniform	poly5	7	2	1	1	1	1.25	unknown	5	3	3	512	0.3125	0.3125	512	13824	5.2734375	cg	38	2.22515238193e-17	1	0.136716799138	0.105762230637
+[t=0.0884s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	END   level: 2/4 : 0.013956s
+[t=0.0967s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	START level: 3/4
+004_EPS1.0_ID1_NR4	poisson	CharmsQH	uniform	poly5	7	2	1	1	1	1.25	unknown	5	4	4	4096	0.15625	0.15625	4096	110592	0.6591796875	cg	69	1.34066802777e-16	1	0.0338608051769	0.0685361943006
+[t=0.1920s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	END   level: 3/4 : 0.095331s
+[t=0.2515s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	START level: 4/4
+004_EPS1.0_ID1_NR4	poisson	CharmsQH	uniform	poly5	7	2	1	1	1	1.25	unknown	5	5	5	32768	0.078125	0.078125	32768	884736	0.0823974609375	cg	97	1.9412922054e-16	1	0.00381830488325	0.0712664690002
+[t=1.0454s | thread=140068646750784, omp_thread=0] [poisson.cpp : 211]	END   level: 4/4 : 0.793849s
+
+===== Configuration =====
+test_name=	004_EPS1.0_ID1_NR4
+initial_depth=	1
+n_refine=	4
+eps_ratio=	1.000000
+save_intermediate_vtk=	0
+save_final_vtk=	0
+rows written to 004_EPS1.0_ID1_NR4.tsv
+[t=1.0466s | thread=140068646750784, omp_thread=0] [poisson.cpp : 141]	END   Diffuse Domain Laplace: uniform_refine : 1.046558s
+
+Function                                          Location                                                       Calls     Threads   CPU (s)     Wall (s)    % Parallel  
+collect_elements                                  ../include/mesh/voxel_mesh_unstructured.hpp:343                5         1         0.001364    0.001364    100.0%
+sort_elements_by_depth                            ../include/mesh/voxel_mesh_unstructured.hpp:356                5         1         0.000428    0.000428    100.0%
+build_triplets_impl                               ../include/fem/forms/base_k_linear_form.hpp:432                5         1         0.348203    0.348203    100.0%
+build_caches<N_HANDLERS=1>                        ../include/fem/forms/base_k_linear_form.hpp:674                37448     12        0.223672    0.019370    1154.7%
+Update                                            ../include/fem/forms/util.hpp:437                              37448     12        0.144040    0.012631    1140.4%
+get_active_dofs                                   ../include/fem/handlers/dof_handler.hpp:712                    224688    12        0.369058    0.032992    1118.6%
+make_local_tensor<SymmetricBilinearForm>          ../include/fem/forms/base_k_linear_form.hpp:824                37448     12        0.045375    0.004155    1092.1%
+build_triplets_impl                               ../include/fem/forms/base_k_linear_form.hpp:432                5         1         0.301223    0.301223    100.0%
+build_caches<N_HANDLERS=1>                        ../include/fem/forms/base_k_linear_form.hpp:674                37448     12        0.261386    0.025525    1024.0%
+Update                                            ../include/fem/forms/util.hpp:437                              37448     12        0.168639    0.016131    1045.4%
+make_local_tensor<SymmetricBilinearForm>          ../include/fem/forms/base_k_linear_form.hpp:824                37448     12        0.048182    0.004962    971.1%
+build_caches<N_HANDLERS=1>                        ../include/fem/forms/base_k_linear_form.hpp:674                37448     12        0.349666    0.031390    1113.9%
+Update                                            ../include/fem/forms/util.hpp:437                              37448     12        0.219479    0.019424    1129.9%
+build_caches<N_HANDLERS=1>                        ../include/fem/forms/base_k_linear_form.hpp:674                37448     12        0.343537    0.031114    1104.1%
+Update                                            ../include/fem/forms/util.hpp:437                              37448     12        0.211362    0.019674    1074.3%
+evaluate                                          ../include/fem/forms/base_k_linear_form.hpp:371                5         1         0.051224    0.051224    100.0%
+build_caches<N_HANDLERS=1>                        ../include/fem/forms/base_k_linear_form.hpp:674                37448     12        0.353630    0.032110    1101.3%
+Update                                            ../include/fem/forms/util.hpp:437                              37448     12        0.221342    0.019525    1133.6%
+reconstruct_field                                 ../include/fem/forms/util.hpp:498                              37448     12        0.068960    0.006642    1038.2%
+evaluate                                          ../include/fem/forms/base_k_linear_form.hpp:371                5         1         0.050782    0.050782    100.0%
+build_caches<N_HANDLERS=1>                        ../include/fem/forms/base_k_linear_form.hpp:674                37448     12        0.353258    0.031041    1138.0%
+Update                                            ../include/fem/forms/util.hpp:437                              37448     12        0.222622    0.019753    1127.1%
+reconstruct_grad_field                            ../include/fem/forms/util.hpp:516                              37448     12        0.064950    0.005942    1093.0%
+refine                                            ../include/fem/handlers/dof_handler_charms_qh.hpp:247          4         1         0.055780    0.055780    100.0%
+get_dofs_impl                                     ../include/fem/handlers/dof_handler.hpp:814                    4         1         0.001077    0.001077    100.0%
+process_refine                                    ../include/mesh/voxel_mesh_unstructured.hpp:1140               4         1         0.035484    0.035484    100.0%
+

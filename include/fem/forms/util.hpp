@@ -441,14 +441,14 @@ namespace GV {
 
 			const size_t n = existing->dofs.size();
 			existing->global_idx.resize(n);
-			handler.get_dof_number_local_sort(existing->dofs, existing->global_idx);
+			// handler.get_dof_number_local_sort(existing->dofs, existing->global_idx);
 
 			static constexpr bool NEEDS_VALS = Kernel_t::NEED_VALS[SlotIndex];
 			static constexpr bool NEEDS_GRAD = Kernel_t::NEED_GRAD[SlotIndex];
 			if constexpr (NEEDS_VALS) {existing->vals.clear(); existing->vals.reserve(n);}
 			if constexpr (NEEDS_GRAD) {existing->grad.clear(); existing->grad.reserve(n);}
 			for (size_t j=0; j<n; ++j) {
-				// existing->global_idx[j] = handler.global_number(existing->dofs[j]);
+				existing->global_idx[j] = handler.global_number(existing->dofs[j]);
 				if constexpr (NEEDS_VALS) {existing->vals.emplace_back(existing->dofs[j], qr);}
 				if constexpr (NEEDS_GRAD) {existing->grad.emplace_back(existing->dofs[j], qr);}
 			}

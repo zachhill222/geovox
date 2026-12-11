@@ -182,6 +182,20 @@ void solve_uniform_refine(const TestConfig& cfg) {
 
 	/// Primary loop
 	for (size_t level=0; level<=cfg.n_refine; ++level) {
+		//prepare data sections for consistent file outputs
+		GV::DataSection mesh_sec("mesh");
+		mesh_sec.declare({"max_depth", "min_el_depth", "max_el_depth", "n_elements", "h_min", "eps"});
+
+		GV::DataSection dof_sec("dof");
+		dof_sec.declare({"n_dofs", "nnz", "sparsity_percent"});
+
+		GV::DataSection solver_sec("solver");
+		solver_sec.declare({"type","iters","est_err","converged"});
+
+		GV::DataSection err_sec("err");
+		err_sec.declare({"l2", "h1"});
+
+
 		//uniform refine
 		if (level > 0) {
 			d_handler.refine(mesh_handler.mesh.element_begin(), mesh_handler.mesh.element_end());
@@ -196,7 +210,6 @@ void solve_uniform_refine(const TestConfig& cfg) {
 
 		GUTIL_TIMER("level: ", level, "/", cfg.n_refine);
 
-		GV::DataSection mesh_sec("mesh");
 		mesh_sec.set("min_el_depth", mesh_handler.mesh.min_el_depth())
 				.set("max_el_depth", mesh_handler.mesh.max_el_depth())
 				.set("n_elements",   mesh_handler.mesh.n_elements())
@@ -204,7 +217,6 @@ void solve_uniform_refine(const TestConfig& cfg) {
 		        .set("eps",          sdfunction.read_eps())
 		        .set("max_depth",    (int)mesh_handler.mesh.max_depth);
 
-		GV::DataSection dof_sec("dof");
 		dof_sec.set("n_dofs", d_handler.n_dofs());
 
 		// LHS bilinear forms
@@ -236,8 +248,6 @@ void solve_uniform_refine(const TestConfig& cfg) {
 		Eigen::Map<Eigen::VectorXd> b(rhs.data(), n);
 
 		// Solve via conjugate gradient
-		GV::DataSection solver_sec("solver");
-		solver_sec.declare({"type","iters","est_err","converged"});  //stable schema across solver choices
 		{
 			Eigen::Map<Eigen::VectorXd> x(c_handler.get_coefs(0).data(), c_handler.get_coefs(0).size());
 			Eigen::ConjugateGradient<Eigen::SparseMatrix<Scalar_t>> solver;
@@ -263,7 +273,6 @@ void solve_uniform_refine(const TestConfig& cfg) {
 		auto l2_err_form  = GV::MakeLinearForm<NQ,Scalar_t>(d_handler, GV::L2ExactErrorKernel<u_exact,ErrorWeight_t>{});
 		auto h1_err_form  = GV::MakeLinearForm<NQ,Scalar_t>(d_handler, GV::H1ExactErrorKernel<u_grad_x,u_grad_y,u_grad_z,ErrorWeight_t>{});
 
-		GV::DataSection err_sec("err");
 		err_sec.set("l2", std::sqrt(l2_err_form.evaluate(c_handler.get_coefs(0))))
 		       .set("h1", std::sqrt(h1_err_form.evaluate(c_handler.get_coefs(0))));
 
@@ -273,7 +282,7 @@ void solve_uniform_refine(const TestConfig& cfg) {
 		if ( (level<cfg.n_refine && cfg.save_intermediate_vtk) || (level==cfg.n_refine && cfg.save_final_vtk)) {
 			std::string filename;
 			if (cfg.save_intermediate_vtk) {
-				filename =  cfg.test_name + "_level" + std::to_string(level) + ".vtk";
+				filename =  cfg.test_name + "_level_" + std::to_string(level) + ".vtk";
 			}
 			else {
 				filename = cfg.test_name + ".vtk";

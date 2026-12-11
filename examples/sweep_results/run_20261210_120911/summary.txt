@@ -1,0 +1,81 @@
+========================================================================
+GeoVox parameter sweep
+========================================================================
+
+started      : 2026-12-10T12:09:11
+finished     : 2026-12-10T12:09:18
+wall time    : 7.0 s
+host         : RU223327 (Linux-4.4.0-19041-Microsoft-x86_64-with-glibc2.36)
+invoked as   : ./sweep.py --save-final
+run directory: /home/zhilliard/mnt/repos/geovox/examples/sweep_results/run_20261210_120911
+extra flags  : -S
+
+------------------------------------------------------------------------
+Sweep definition
+------------------------------------------------------------------------
+binaries: ./poisson
+  -EPS     [0.5, 0.75, 1.0, 1.5, 2.0, 3.0]
+  -ID      [1]
+  -NR      [4]
+total configurations: 6
+
+------------------------------------------------------------------------
+Runs
+------------------------------------------------------------------------
+name                               status      rows  time (s)   stderr
+000_EPS0.5_ID1_NR4                 ok             5       1.5        -
+001_EPS0.75_ID1_NR4                ok             5       1.2        -
+002_EPS1.0_ID1_NR4                 ok             5       1.1        -
+003_EPS1.5_ID1_NR4                 ok             5       1.1        -
+004_EPS2.0_ID1_NR4                 ok             5       1.1        -
+005_EPS3.0_ID1_NR4                 ok             5       1.1        -
+
+------------------------------------------------------------------------
+Result
+------------------------------------------------------------------------
+succeeded: 6 / 6
+merged   : 30 rows x 27 columns -> results.tsv
+columns  :
+  study.test_name
+  study.problem
+  study.handler
+  study.refine_method
+  study.phi_func
+  study.period
+  study.nq
+  study.eps_ratio
+  study.initial_depth
+  study.sphere_r
+  study.box_l
+  study.git_hash
+  mesh.max_depth
+  mesh.min_el_depth
+  mesh.max_el_depth
+  mesh.n_elements
+  mesh.h_min
+  mesh.eps
+  dof.n_dofs
+  dof.nnz
+  dof.sparsity_percent
+  solver.type
+  solver.iters
+  solver.est_err
+  solver.converged
+  err.l2
+  err.h1
+
+------------------------------------------------------------------------
+Commands
+------------------------------------------------------------------------
+000_EPS0.5_ID1_NR4:
+  /home/zhilliard/mnt/repos/geovox/examples/poisson -name 000_EPS0.5_ID1_NR4 -EPS 0.5 -ID 1 -NR 4 -S
+001_EPS0.75_ID1_NR4:
+  /home/zhilliard/mnt/repos/geovox/examples/poisson -name 001_EPS0.75_ID1_NR4 -EPS 0.75 -ID 1 -NR 4 -S
+002_EPS1.0_ID1_NR4:
+  /home/zhilliard/mnt/repos/geovox/examples/poisson -name 002_EPS1.0_ID1_NR4 -EPS 1.0 -ID 1 -NR 4 -S
+003_EPS1.5_ID1_NR4:
+  /home/zhilliard/mnt/repos/geovox/examples/poisson -name 003_EPS1.5_ID1_NR4 -EPS 1.5 -ID 1 -NR 4 -S
+004_EPS2.0_ID1_NR4:
+  /home/zhilliard/mnt/repos/geovox/examples/poisson -name 004_EPS2.0_ID1_NR4 -EPS 2.0 -ID 1 -NR 4 -S
+005_EPS3.0_ID1_NR4:
+  /home/zhilliard/mnt/repos/geovox/examples/poisson -name 005_EPS3.0_ID1_NR4 -EPS 3.0 -ID 1 -NR 4 -S

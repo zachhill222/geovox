@@ -687,9 +687,8 @@ namespace GV {
 			//this is the same as getting "basis_s U basis_a" in a hierarchical method
 			
 			DofElem_t el = static_cast<DofElem_t>(el_);
-			static thread_local std::vector<DOF_t> result;
-			result.clear();
-			// result.reserve(DOF_t::N_DOF_PER_ELEM);
+			std::vector<DOF_t> result;
+			result.reserve(DOF_t::N_DOF_PER_ELEM);
 
 			for (int i=0; i<=max_depth_distance && el.exists(); ++i) {
 				for (DofFeature_t feat : features(el)) {
